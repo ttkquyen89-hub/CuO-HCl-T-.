@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Phòng Thí Nghiệm Hóa Học: CuO + HCl</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #1e293b; /* Sáng hơn một chút so với slate-900 */
+            touch-action: manipulation;
+            height: 100dvh; /* Sử dụng dvh (Dynamic Viewport Height) để không bị che bởi thanh địa chỉ trình duyệt mobile */
+            width: 100vw;
+            margin: 0;
+            overflow: hidden;
+        }
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .glass-tube {
+            filter: drop-shadow(0 0 20px rgba(59, 130, 246, 0.3));
+        }
+
+        /* Transition Effects */
+        #cuo-powder {
+            transition: opacity 5s ease-in-out, transform 5s ease-in-out;
+            transform-origin: 50px 250px;
+            opacity: 0; 
+        }
+        
+        #liquid-fill {
+            transition: fill 5s ease-in-out;
+            fill: rgba(255, 255, 255, 0.1);
+        }
+        
+        #liquid-top {
+            transition: fill 5s ease-in-out;
+            fill: rgba(255, 255, 255, 0.15); 
+        }
+
+        /* Reacting State */
+        .reacting #liquid-fill {
+            fill: rgba(10, 80, 200, 0.95) !important; /* Xanh dương đậm và rực hơn */
+        }
+        .reacting #liquid-top {
+            fill: rgba(30, 100, 240, 0.95) !important;
+        }
+        .reacting #cuo-powder {
+            opacity: 0 !important;
+            transform: scale(0.1) !important; 
+        }
+
+        .visible {
+            opacity: 1 !important;
+        }
+
+        /* Safe area for mobile */
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 10px); }
+
+        /* Layout Fix for Single Screen */
+        .main-container {
+            height: calc(100dvh - 60px); /* Tối ưu cho thiết bị di động */
+        }
+    </style>
+</head>
+<body class="flex flex-col font-sans text-slate-200">
+
+    <!-- Header (Fixed height) -->
+    <header class="h-[60px] bg-[#0f172a] text-white px-4 shadow-lg z-20 flex justify-between items-center border-b border-slate-700 shrink-0">
+        <div>
+            <h1 class="text-base md:text-xl font-bold tracking-tight uppercase text-blue-400 leading-none">Lab Ảo</h1>
+            <p class="text-[9px] md:text-xs text-slate-400 tracking-widest uppercase mt-1">
+                <span class="normal-case font-semibold">CuO</span> + <span class="normal-case font-semibold">HCl</span>
+            </p>
+        </div>
+        <button 
+            onclick="resetExperiment()"
+            class="flex items-center gap-2 bg-slate-700 hover:bg-red-900/60 text-slate-200 hover:text-white border border-slate-600 px-3 py-1.5 rounded transition-all text-[10px] md:text-xs font-bold shadow-md"
+        >
+            LÀM LẠI
+        </button>
+    </header>
+
+    <!-- Main Content Area -->
+    <div class="flex flex-col flex-1 overflow-hidden main-container">
+        
+        <!-- Experiment Space (Always Top to maximize width) -->
+        <main class="flex-1 relative flex flex-col bg-slate-800 overflow-hidden z-0">
+            <!-- Brighter Radial Gradient Background -->
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,_#334155_0%,_#1e293b_100%)]"></div>
+            
+            <!-- Grid Background (More visible) -->
+            <div class="absolute inset-0 bg-[linear-gradient(to_right,#475569_1px,transparent_1px),linear-gradient(to_bottom,#475569_1px,transparent_1px)] bg-[size:30px_30px] md:bg-[size:50px_50px] opacity-20"></div>
+            
+            <!-- Equation Popup -->
+            <div id="equation-popup" class="absolute top-4 md:top-8 left-1/2 -translate-x-1/2 z-30 opacity-0 transition-opacity duration-1000 pointer-events-none w-11/12 md:w-auto flex justify-center">
+                <div class="bg-slate-900/90 backdrop-blur-md border border-blue-500/50 px-5 py-3 md:px-8 md:py-4 rounded-xl shadow-[0_0_30px_rgba(59,130,246,0.3)] text-center transform scale-90 transition-transform duration-1000" id="equation-box">
+                    <p class="text-[9px] md:text-xs text-blue-400 font-bold uppercase tracking-[0.2em] mb-1.5 md:mb-2">Phản ứng hoàn tất</p>
+                    <p class="text-xs md:text-2xl font-mono font-bold text-slate-100 whitespace-nowrap">CuO + 2HCl → <span class="text-blue-400">CuCl₂</span> + H₂O</p>
+                </div>
+            </div>
+
+            <div class="flex-1 flex items-center justify-center relative w-full h-full">
+                <!-- Table Surface -->
+                <div class="absolute bottom-0 w-full h-[15%] md:h-[20%] bg-gradient-to-t from-[#1e293b] to-slate-700/50 border-t border-slate-600/50"></div>
+
+                <!-- Test Tube Assembly (Scaled to fit perfectly) -->
+                <div id="tube-assembly" class="absolute bottom-[5%] left-0 right-0 z-10 hidden h-[75%] flex justify-center items-end pb-2">
+                    <svg id="experiment-svg" viewBox="-20 -20 140 340" class="h-full w-auto glass-tube overflow-visible">
+                        <!-- Liquid Content (HCl) -->
+                        <g id="liquid-group" class="opacity-0 transition-opacity duration-700">
+                            <path id="liquid-fill" d="M 32 140 L 32 250 A 18 18 0 0 0 68 250 L 68 140 Z" />
+                            <ellipse id="liquid-top" cx="50" cy="140" rx="18" ry="4" />
+                        </g>
+
+                        <!-- CuO Powder -->
+                        <g id="cuo-powder">
+                            <path d="M 33 235 Q 40 215 52 220 T 67 230 L 67 250 A 17 17 0 0 1 33 250 Z" fill="#000" />
+                            <path d="M 35 240 Q 45 225 55 228 T 65 238 L 65 250 A 15 15 0 0 1 35 250 Z" fill="#0a0a0a" />
+                            <circle cx="42" cy="245" r="1.2" fill="#111" />
+                            <circle cx="50" cy="242" r="1.8" fill="#000" />
+                            <circle cx="58" cy="246" r="1.2" fill="#111" />
+                        </g>
+                        
+                        <!-- Glass Tube Body -->
+                        <path d="M 30 20 L 30 250 A 20 20 0 0 0 70 250 L 70 20" fill="rgba(255, 255, 255, 0.05)" stroke="rgba(255, 255, 255, 0.4)" strokeWidth="4" />
+                        <ellipse cx="50" cy="20" rx="22" ry="6" fill="none" stroke="rgba(255, 255, 255, 0.5)" strokeWidth="4" />
+                        <path d="M 35 40 L 35 240" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="3" strokeLinecap="round" />
+                    </svg>
+                </div>
+                
+                <div id="tube-placeholder" class="absolute bottom-[10%] left-0 right-0 flex flex-col items-center gap-2 opacity-30 animate-pulse">
+                    <div class="w-12 h-32 md:w-20 md:h-48 border-2 border-dashed border-slate-500 rounded-full"></div>
+                    <span class="text-[8px] md:text-[10px] uppercase font-bold text-slate-400">Bàn Thí Nghiệm</span>
+                </div>
+            </div>
+        </main>
+
+        <!-- Controls (Always Bottom) -->
+        <aside class="w-full h-[90px] md:h-[110px] bg-[#0f172a] border-t border-slate-700 flex flex-col z-20 shrink-0 pb-safe">
+            <div class="flex-1 flex justify-center items-center gap-2 md:gap-6 p-2 w-full max-w-3xl mx-auto">
+                <!-- Dụng cụ -->
+                <button id="btn-tube" onclick="placeTube()" class="flex-1 max-w-[120px] md:max-w-[160px] h-full rounded-lg border border-slate-600 bg-slate-800 text-slate-200 flex flex-col items-center justify-center gap-1 shadow-md hover:bg-slate-700 transition-all active:scale-95">
+                    <svg viewBox="0 0 24 24" class="w-5 h-5 md:w-7 md:h-7 opacity-80 text-blue-400" fill="currentColor"><path d="M10,2H14V4H10V2M11,5H13V18A1,1 0 0,1 12,19A1,1 0 0,1 11,18V5M12,21A3,3 0 0,0 15,18V5H16V3H8V5H9V18A3,3 0 0,0 12,21M12,16A1,1 0 0,0 13,15A1,1 0 0,0 12,14A1,1 0 0,0 11,15A1,1 0 0,0 12,16Z" /></svg>
+                    <span class="text-[8px] md:text-[10px] font-bold uppercase text-center leading-tight">Ống nghiệm</span>
+                </button>
+
+                <!-- Hóa chất CuO -->
+                <button id="btn-cuo" onclick="addCuO()" disabled class="flex-1 max-w-[120px] md:max-w-[160px] h-full rounded-lg border border-slate-800 bg-slate-900/40 text-slate-600 flex flex-col items-center justify-center gap-1 transition-all cursor-not-allowed">
+                    <div class="w-4 h-4 md:w-6 md:h-6 bg-black rounded-full border border-slate-600 shadow-inner shrink-0"></div>
+                    <span class="text-[8px] md:text-[10px] font-bold uppercase text-center leading-tight">Bột <span class="normal-case">CuO</span></span>
+                </button>
+
+                <!-- Hóa chất HCl -->
+                <button id="btn-hcl" onclick="addHCl()" disabled class="flex-1 max-w-[120px] md:max-w-[160px] h-full rounded-lg border border-slate-800 bg-slate-900/40 text-slate-600 flex flex-col items-center justify-center gap-1 transition-all cursor-not-allowed">
+                    <div class="w-4 h-4 md:w-6 md:h-6 bg-white/30 rounded-full border border-slate-500 shadow-inner shrink-0"></div>
+                    <span class="text-[8px] md:text-[10px] font-bold uppercase text-center leading-tight">Acid <span class="normal-case">HCl</span></span>
+                </button>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        let hasTestTube = false;
+        let hasCuO = false;
+        let hasHCl = false;
+        let reactionStarted = false;
+
+        function placeTube() {
+            if (hasTestTube) return;
+            hasTestTube = true;
+            document.getElementById('tube-assembly').classList.remove('hidden');
+            document.getElementById('tube-placeholder').classList.add('hidden');
+            updateButtons();
+        }
+
+        function updateButtons() {
+            const btnTube = document.getElementById('btn-tube');
+            const btnCuO = document.getElementById('btn-cuo');
+            const btnHCl = document.getElementById('btn-hcl');
+
+            if (hasTestTube) {
+                btnTube.disabled = true;
+                btnTube.className = "flex-1 max-w-[120px] md:max-w-[160px] h-full rounded-lg border border-slate-800 bg-slate-900/40 text-slate-600 flex flex-col items-center justify-center gap-1 transition-all cursor-not-allowed opacity-50";
+                
+                if (!hasCuO) {
+                    btnCuO.disabled = false;
+                    btnCuO.className = "flex-1 max-w-[120px] md:max-w-[160px] h-full rounded-lg border border-slate-600 bg-slate-800 text-slate-200 flex flex-col items-center justify-center gap-1 shadow-md hover:bg-slate-700 transition-all active:scale-95";
+                } else {
+                    btnCuO.disabled = true;
+                    btnCuO.className = "flex-1 max-w-[120px] md:max-w-[160px] h-full rounded-lg border border-slate-800 bg-slate-900/40 text-slate-600 flex flex-col items-center justify-center gap-1 transition-all cursor-not-allowed opacity-50";
+                }
+
+                if (!hasHCl) {
+                    btnHCl.disabled = false;
+                    btnHCl.className = "flex-1 max-w-[120px] md:max-w-[160px] h-full rounded-lg border border-slate-600 bg-slate-800 text-slate-200 flex flex-col items-center justify-center gap-1 shadow-md hover:bg-slate-700 transition-all active:scale-95";
+                } else {
+                    btnHCl.disabled = true;
+                    btnHCl.className = "flex-1 max-w-[120px] md:max-w-[160px] h-full rounded-lg border border-slate-800 bg-slate-900/40 text-slate-600 flex flex-col items-center justify-center gap-1 transition-all cursor-not-allowed opacity-50";
+                }
+            }
+        }
+
+        function addCuO() {
+            if (!hasTestTube || hasCuO) return;
+            hasCuO = true;
+            document.getElementById('cuo-powder').classList.add('visible');
+            updateButtons();
+            checkReaction();
+        }
+
+        function addHCl() {
+            if (!hasTestTube || hasHCl) return;
+            hasHCl = true;
+            document.getElementById('liquid-group').classList.add('visible');
+            updateButtons();
+            checkReaction();
+        }
+
+        function checkReaction() {
+            if (hasCuO && hasHCl && !reactionStarted) {
+                reactionStarted = true;
+                setTimeout(() => {
+                    document.getElementById('experiment-svg').classList.add('reacting');
+                }, 500);
+
+                // Hiển thị phương trình hóa học sau khi phản ứng tan hết (5s transition + 500ms delay)
+                setTimeout(() => {
+                    const popup = document.getElementById('equation-popup');
+                    const box = document.getElementById('equation-box');
+                    popup.classList.remove('opacity-0');
+                    popup.classList.add('opacity-100');
+                    box.classList.remove('scale-90');
+                    box.classList.add('scale-100');
+                }, 5500);
+            }
+        }
+
+        function resetExperiment() {
+            location.reload();
+        }
+    </script>
+</body>
+</html>
